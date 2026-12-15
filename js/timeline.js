@@ -9,14 +9,14 @@ const isA=o=>o.type==='audio';
 const COL={video:'#2f5bd3',image:'#7b5cff',text:'#ff5a1f',shape:'#d9468a',audio:'#1f9e6e'};
 export function initTL(api){A=api;const tl=$('#tl');
  tl.innerHTML=`<div class="tlBar"><button class="ic pri" id="tPlay" aria-label="Play">▶</button><span id="tTime" class="tTime">0:00.0 / 0:00.0</span>
- <div class="sp"></div><button id="tSplit" title="Split at playhead">✂ <span class="lbl">Split</span></button><button id="tDup" title="Duplicate">⧉ <span class="lbl">Duplicate</span></button><button id="tDel" title="Delete">🗑 <span class="lbl">Delete</span></button>
+ <div class="sp"></div><button id="tCap" title="Auto captions" class="capBtn">CC <span class="lbl">Captions</span></button><button id="tSplit" title="Split at playhead">✂ <span class="lbl">Split</span></button><button id="tDup" title="Duplicate">⧉ <span class="lbl">Duplicate</span></button><button id="tDel" title="Delete">🗑 <span class="lbl">Delete</span></button>
  <label class="btn" title="Add video, music or photos">＋ <span class="lbl">Media</span><input type="file" id="tUp" accept="video/*,audio/*,image/*" multiple hidden></label>
  <button id="tSnap" class="on" title="Snapping">⧲ <span class="lbl">Snap</span></button><input type="range" id="tZoom" min="10" max="300" value="60" aria-label="Timeline zoom" class="tZoom"></div>
  <div class="tlBody"><div class="tlScroll" id="tlS"><div class="tlIn" id="tlIn"><div class="ruler" id="ruler"></div><div id="rows"></div><div class="ph" id="ph"><i></i></div></div></div></div>`;
  $('#tZoom').oninput=e=>{pps=+e.target.value;render()};
  $('#tSnap').onclick=e=>{snapOn=!snapOn;e.currentTarget.classList.toggle('on',snapOn)};
  $('#tUp').onchange=e=>A.upload(e.target.files);
- $('#tPlay').onclick=()=>A.toggle();$('#tSplit').onclick=split;$('#tDup').onclick=()=>A.act('dup');$('#tDel').onclick=()=>A.act('del');
+ $('#tPlay').onclick=()=>A.toggle();$('#tCap').onclick=()=>A.captions();$('#tSplit').onclick=split;$('#tDup').onclick=()=>A.act('dup');$('#tDel').onclick=()=>A.act('del');
  $('#ruler').addEventListener('pointerdown',scrub);$('#ph').addEventListener('pointerdown',scrub);
  $('#rows').addEventListener('pointerdown',clipDown);
  $('#tlS').addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();pps=Math.min(300,Math.max(10,pps*Math.exp(-e.deltaY*.01)));$('#tZoom').value=pps;render()}},{passive:false})}

@@ -2,6 +2,7 @@
 import {assets,uid,loadAsset,drawDoc,drawObj,renderTo,thumb,hit,corners,toLocal,shapePath} from './engine.js';
 import {PRESETS,ADJ,refInfo,processed} from './fx.js';
 import {TEMPLATES,SIZES,placeholder,T,R,I} from './templates.js';
+import './templates2.js';
 import {VT,ANIMS,LOOPS,duration,active,applyKF,upsertKF,play,stop,seek,exportVideo,loadMedia,bestMime} from './video.js';
 import {initTL,render as tlRender,ph as tlPh,fmt} from './timeline.js';
 import {hooks} from './engine.js';
@@ -10,7 +11,7 @@ const VSIZES=[['Reel video','1080x1920'],['YouTube video','1280x720'],['Square v
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const FONTS=['Anton','Bebas Neue','Inter','Montserrat','Poppins','Oswald','Playfair Display','Pacifico','Permanent Marker','Monoton','Caveat','Bangers','Righteous','Teko','Archivo Black','Dancing Script','Cinzel','Russo One','Lobster'];
+const FONTS=['Anton','Bebas Neue','Inter','Montserrat','Poppins','Oswald','Playfair Display','Pacifico','Permanent Marker','Monoton','Caveat','Bangers','Righteous','Teko','Archivo Black','Dancing Script','Cinzel','Russo One','Lobster','Baloo 2','Mukta'];
 const COLS=['#ffffff','#000000','#ff5a1f','#ffd23f','#e63946','#3ddc97','#4cc9f0','#7b5cff','#f72585','#141414','#f3efe8','#8a8a8a'];
 const BLENDS=[['source-over','Normal'],['multiply','Multiply'],['screen','Screen'],['overlay','Overlay'],['darken','Darken'],['lighten','Lighten'],['color-dodge','Color dodge'],['soft-light','Soft light'],['hard-light','Hard light'],['difference','Difference'],['luminosity','Luminosity']];
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2200)};
@@ -26,15 +27,17 @@ const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=
 
 /* ---------- home ---------- */
 function show(v){$$('.view').forEach(e=>e.classList.toggle('on',e.id===v));if(v==='home')renderHome()}
-let cat='All';
+let cat='All',tq='';
+function renderTpl(){const list=TEMPLATES.filter(t=>(cat==='All'||t.cat===cat)&&(!tq||(t.name+' '+t.cat).toLowerCase().includes(tq)));
+ $$('#cats button').forEach(b=>b.classList.toggle('on',b.dataset.cat===cat));
+ $('#tgrid').innerHTML=list.length?list.map(t=>`<button class="card" data-tpl="${t.id}"><div class="th"></div><div class="meta"><b>${esc(t.name)}</b><em>${t.cat==='Video'?'▶ Video':t.cat}</em></div></button>`).join(''):'<div class="empty">No templates match that search.</div>';
+ list.forEach((t,i)=>setTimeout(()=>{const el=$(`[data-tpl="${t.id}"] .th`);if(el&&!el.firstChild)el.append(thumb(t.make(),300))},i*12))}
 async function renderHome(){
  const qc=(n,s,v)=>{const[w,h]=s.split('x').map(Number),k=52/Math.max(w,h);return`<button class="qc" ${v?'data-newv':'data-new'}="${s}"><span class="r ${v?'v':''}" style="width:${w*k}px;height:${h*k}px">${v?'▶':''}</span><b>${n}</b><em>${w} × ${h}</em></button>`};
  $('#quick').innerHTML=`<p class="qh">Design</p>`+SIZES.slice(0,4).map(([n,s])=>qc(n,s)).join('')+`<p class="qh">Video</p>`+VSIZES.map(([n,s])=>qc(n,s,1)).join('');
  const t=TEMPLATES.map(t=>`<span>${esc(t.name.toUpperCase())}</span>`).join('');$('#tick').innerHTML=t+t;
  const cats=['All',...new Set(TEMPLATES.map(t=>t.cat))];$('#cats').innerHTML=cats.map(c=>`<button class="${c===cat?'on':''}" data-cat="${c}">${c}</button>`).join('');
- const list=TEMPLATES.filter(t=>cat==='All'||t.cat===cat);
- $('#tgrid').innerHTML=list.map(t=>`<button class="card" data-tpl="${t.id}"><div class="th"></div><div class="meta"><b>${esc(t.name)}</b><em>${t.cat}</em></div></button>`).join('');
- list.forEach(t=>{const d=t.make();$(`[data-tpl="${t.id}"] .th`).append(thumb(d,300))});
+ renderTpl()
  const ps=(await dbAll()).sort((a,b)=>b.updated-a.updated);
  $('#recent').innerHTML=ps.length?ps.map(p=>`<div class="card" data-open="${p.id}" role="button" tabindex="0"><div class="th">${p.thumb?`<img src="${p.thumb}" alt="">`:''}</div><div class="meta"><b>${esc(p.name)}</b><em>${p.doc.kind==='video'?'Video':'Design'}</em></div><div class="pacts"><button data-dupp="${p.id}" title="Duplicate">⧉</button><button data-bak="${p.id}" title="Download backup">⇩</button><button class="del" data-del="${p.id}" title="Delete">✕</button></div></div>`).join(''):'<div class="empty">No projects yet. Pick a size or template above to start cooking.</div>';
 }
@@ -178,7 +181,7 @@ function leftHTML(){const B=$('#leftB');if(!doc)return;
  if(curTab==='media'){const ups=(P.uploads||[]).filter(k=>assets.has(k));
   const isV=doc.kind==='video';B.innerHTML=`<label class="drop">${isV?'Tap to add videos, music or photos':'Tap to upload photos'}<br><span class="small">or drop them on the canvas</span><input type="file" id="mUp" accept="${isV?'video/*,audio/*,image/*':'image/*'}" multiple hidden></label>
   ${ups.length?`<h4>Your uploads</h4><div class="thumbs">${ups.map(k=>{const a=assets.get(k);return a.kind==='audio'?`<button class="aud" data-addmedia="${k}">♪ Music</button>`:`<img src="${a.poster||a.src}" data-${a.kind==='video'?'addmedia':'addimg'}="${k}" alt="Upload">`}).join('')}</div>`:''}
-  <h4>Sample photos</h4><div class="thumbs">${['ph-athlete','ph-city','ph-sunset','ph-abstract'].map(k=>`<img src="${assets.get(k)?.src||''}" data-addimg="${k}" alt="Sample">`).join('')}</div>`;
+  <h4>Sample photos</h4><div class="thumbs">${['ph-athlete','ph-city','ph-sunset','ph-abstract','ph-food','ph-phone','ph-fashion'].map(k=>`<img src="${assets.get(k)?.src||''}" data-addimg="${k}" alt="Sample">`).join('')}</div>`;
   $('#mUp').onchange=e=>upload(e.target.files)}
  else if(curTab==='text'){B.innerHTML=TXT.map((t,i)=>`<button class="fbtn" style="width:100%;margin-bottom:8px;font-family:'${t[1]}';${t[3].color?`color:${t[3].color};`:''}${t[3].glow?`text-shadow:0 0 12px ${t[3].glowC}`:''}" data-txt="${i}">${t[0]}</button>`).join('')}
  else if(curTab==='elements'){B.innerHTML=`<h4>Shapes</h4><div class="g3">${SHAPES.map(s=>`<button class="tile" data-shape="${s}"><canvas width="80" height="60" data-sp="${s}"></canvas>${s}</button>`).join('')}</div>
@@ -268,6 +271,7 @@ document.addEventListener('input',e=>{const el=e.target;
   if(el.type==='checkbox'||el.tagName==='SELECT')props();draw()}
  else if(el.dataset.dk){mark();doc[el.dataset.dk]=el.type==='checkbox'?el.checked:el.value;if(el.dataset.dk==='bgGrad'&&!doc.bg2)doc.bg2='#ff5a1f';if(el.type==='checkbox')leftHTML();draw()}
  else if(el.id==='pname')dirty();
+ else if(el.id==='tSearch'){tq=el.value.trim().toLowerCase();renderTpl()}
  else if(el.id==='eQ')$('#eQo').textContent=el.value});
 document.addEventListener('click',async e=>{const b=e.target.closest('button,[data-addimg],[data-open],[data-lay],[data-refobj]');if(!b)return;const d=b.dataset,o=so();
  if(!b.closest('#ctx'))hideCtx();
@@ -278,7 +282,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button,[da
  else if(d.kf&&o){mark();if(d.kf==='add'){upsertKF(o,VT.t);toast('Keyframe added at '+fmt(VT.t-o.start))}else o.kf=[];props();tlRender();draw()}
  else if(d.tjump&&o){seekTo(d.tjump==='s'?o.start:o.start+o.dur-.05)}
  else if(d.tpl){const t=TEMPLATES.find(q=>q.id===d.tpl);newProject(t.make(),t.name)}
- else if(d.cat){cat=d.cat;renderHome()}
+ else if(d.cat){cat=d.cat;renderTpl()}
  else if(d.del){e.stopPropagation();const p=(await dbAll()).find(q=>q.id===d.del);if(p&&!b.dataset.sure){b.dataset.sure=1;b.textContent='Delete?';b.classList.add('warn');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='✕';b.classList.remove('warn')}},2500);return}await dbDel(d.del);renderHome()}
  else if(d.dupp){e.stopPropagation();const p=(await dbAll()).find(q=>q.id===d.dupp);if(p){await dbPut({...structuredClone(p),id:uid(),name:p.name+' copy',updated:Date.now()});renderHome();toast('Project duplicated')}}
  else if(d.bak){e.stopPropagation();backup(d.bak)}
@@ -335,7 +339,7 @@ document.fonts.addEventListener('loadingdone',()=>{draw()});
 window.addEventListener('hashchange',()=>{if(location.hash!=='#edit'&&$('#editor').classList.contains('on')){save();show('home')}});
 
 /* ---------- boot ---------- */
-(async()=>{await dbOpen();for(const k of['athlete','city','sunset','abstract'])await loadAsset('ph-'+k,placeholder(k));
+(async()=>{await dbOpen();for(const k of['athlete','city','sunset','abstract','food','phone','fashion'])await loadAsset('ph-'+k,placeholder(k));
  FONTS.forEach(f=>document.fonts.load(`40px "${f}"`));
  const last=lsGet('cook-last');if(location.hash==='#edit'&&last)openSaved(last);else show('home');
  document.fonts.ready.then(()=>{if($('#home').classList.contains('on'))renderHome()})})();
@@ -343,7 +347,7 @@ window.addEventListener('hashchange',()=>{if(location.hash!=='#edit'&&$('#editor
 /* ---------- video studio glue ---------- */
 function seekTo(t){if(!doc)return;seek(doc,t);draw();tlPh();if(sel&&so())props()}
 function toggle(){if(VT.playing){stop(doc);tlPh();draw();props()}else{sel=null;props();play(doc,()=>{paint();tlPh()})}}
-const TLAPI={doc:()=>doc,sel:()=>sel,select:id=>{sel=id;props();draw();tlRender()},mark,changed:fin=>{dirty();draw();if(fin){props();tabRefresh()}},seek:seekTo,toggle,upload,act,toast};
+const TLAPI={captions:()=>{tab('ai');setTimeout(()=>{const c=$('[data-ai="captions"]');if(c)c.closest('.aiC').scrollIntoView({behavior:'smooth'})},60)},doc:()=>doc,sel:()=>sel,select:id=>{sel=id;props();draw();tlRender()},mark,changed:fin=>{dirty();draw();if(fin){props();tabRefresh()}},seek:seekTo,toggle,upload,act,toast};
 hooks.redraw=()=>{if(!VT.playing)draw()};
 let vAbort=false;
 async function vExport(){const res=+seg('vRes'),q=+seg('vQ'),long=Math.max(doc.w,doc.h),k=res/Math.min(doc.w,doc.h)>1?res/Math.min(doc.w,doc.h):1;

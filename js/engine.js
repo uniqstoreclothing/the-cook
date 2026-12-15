@@ -51,6 +51,7 @@ export function drawObj(x,o,raw){if(o.hidden)return;x.save();
   if(o.bg&&o.bg.on){x.fillStyle=o.bg.color;shapePath(x,'rect',w+pad*2,h,o.bg.r||0);x.fill()}
   const ax=o.align==='left'?-w/2:o.align==='right'?w/2:0,top=-h/2+pad;
   const fill=o.grad?grad(x,o,w,h,o.color,o.color2,o.gang||90):o.color;
+  if(o.kmode&&o.__wi!=null){drawWords(x,o,lines,lh,top,w,fill,setSh,noSh);x.restore();return}
   lines.forEach((ln,i)=>{const y=top+lh*(i+.5);
    if(o.strokeW){x.lineWidth=o.strokeW*2;x.strokeStyle=o.stroke;x.lineJoin='round';setSh();x.strokeText(ln,ax,y);noSh()}
    if(o.glow){x.shadowColor=o.glowC||o.color;x.shadowBlur=o.glow;x.fillStyle=fill;x.fillText(ln,ax,y);x.fillText(ln,ax,y);noSh()}
@@ -69,3 +70,15 @@ export function toLocal(o,px,py){const cx=o.x+o.w/2,cy=o.y+o.h/2,a=-(o.rot||0)*M
 export function hit(o,px,py,pad=0){const[l,m]=toLocal(o,px,py);return Math.abs(l)<=o.w/2+pad&&Math.abs(m)<=o.h/2+pad}
 export function corners(o){const cx=o.x+o.w/2,cy=o.y+o.h/2,a=(o.rot||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
  return[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>{const dx=i*o.w/2,dy=j*o.h/2;return[cx+dx*c-dy*s,cy+dx*s+dy*c]})}
+
+// Word-by-word caption rendering (highlight / reveal / box)
+function drawWords(x,o,lines,lh,top,w,fill,setSh,noSh){x.textAlign='left';const sp=x.measureText(' ').width;let gi=0;
+ lines.forEach((ln,i)=>{const y=top+lh*(i+.5),ws=ln.split(' '),lw=x.measureText(ln).width;let cx=o.align==='left'?-w/2:o.align==='right'?w/2-lw:-lw/2;
+  for(const wd of ws){const ww=x.measureText(wd).width,cur=gi===o.__wi,show=o.kmode!=='reveal'||gi<=o.__wi;
+   if(show){if(cur&&o.kmode==='box'){x.save();x.translate(cx+ww/2,y);x.fillStyle=o.hlBg||'#ff5a1f';shapePath(x,'rect',ww+o.size*.3,lh*.95,o.size*.18);x.fill();x.restore()}
+    const col=cur&&(o.kmode==='hl'||o.kmode==='reveal')?(o.hlColor||'#ffd23f'):fill;
+    if(cur&&o.hlScale){x.save();x.translate(cx+ww/2,y);x.scale(o.hlScale,o.hlScale);x.translate(-(cx+ww/2),-y)}
+    if(o.strokeW){x.lineWidth=o.strokeW*2;x.strokeStyle=o.stroke;x.lineJoin='round';setSh();x.strokeText(wd,cx,y);noSh()}
+    if(o.glow){x.shadowColor=o.glowC||o.color;x.shadowBlur=o.glow;x.fillStyle=col;x.fillText(wd,cx,y);noSh()}
+    if(!o.strokeW)setSh();x.fillStyle=col;x.fillText(wd,cx,y);noSh();if(cur&&o.hlScale)x.restore()}
+   cx+=ww+sp;gi++}})}

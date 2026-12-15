@@ -233,3 +233,11 @@ label.btn{color:var(--ink);margin:0;font-size:15px}
 .pacts button{min-height:34px;flex:1;padding:0;font-size:14px}
 .pacts .warn{background:#5a1a14;border-color:#e63946;color:#fff;font-size:12px}
 .card .meta em{white-space:nowrap}
+#tSearch{max-width:280px;border-radius:99px;padding:10px 16px}
+#cats{margin-bottom:18px}
+.capGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.capS{flex-direction:column;min-height:72px;background:#2b2b33 linear-gradient(135deg,#3a2a4a,#1f2b3a);font-size:20px;gap:2px;padding:6px;white-space:normal;text-align:center}
+.capS small{font:500 11px Inter,sans-serif;color:#c9c9cf;-webkit-text-stroke:0;text-shadow:none}
+.capS.on{outline:2px solid var(--ac);outline-offset:1px}
+.capBtn{font-weight:800;color:var(--ac)}
+@media(max-width:820px){#tSearch{max-width:none}}

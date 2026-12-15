@@ -19,15 +19,19 @@ export function panel(B){const doc=A.doc(),isV=doc.kind==='video',o=A.so();
   `<div class="g2"><div><label>Style</label><select id="aeStyle"><option value="energetic">Energetic</option><option value="smooth" selected>Smooth</option><option value="cinematic">Cinematic</option></select></div><div><label>Length</label><select id="aeLen"><option value="0">Match music</option><option value="15">15 s</option><option value="30" selected>30 s</option><option value="60">60 s</option></select></div></div>
   <label>Title (optional)</label><input id="aeTitle" placeholder="e.g. DRIP DIWALI"><label class="btn" style="width:100%;margin-top:10px">Reference video or photo (optional)<input type="file" id="aeRef" accept="video/*,image/*" hidden></label><p class="small mute" id="aeRefN"></p>`)
   +card('beats','♫','Beat sync','Detects the beats in your music and cuts the main clips (V1) to land on them.',`<label>Cut every</label><select id="bsN"><option value="1">beat</option><option value="2" selected>2 beats</option><option value="4">4 beats (bar)</option></select>`)
-  +card('captions','💬','Auto captions','Listens to the selected video or music clip and writes timed captions. First use downloads a speech model (~80 MB).',
-  `<div class="g2"><div><label>Language</label><select id="capLang"><option value="">Auto</option><option value="english">English</option><option value="hindi">Hindi</option><option value="urdu">Urdu</option></select></div><div><label>Output</label><select id="capTask"><option value="transcribe">Same language</option><option value="translate">English translation</option></select></div></div>
-  <div class="g2"><div><label>Style</label><select id="capSty"><option value="bold">Bold outline</option><option value="box">Black box</option><option value="yellow">Yellow pop</option><option value="clean">Clean</option></select></div><div><label>Words per caption</label><select id="capW"><option>2</option><option selected>4</option><option>7</option></select></div></div>`)
+  +card('captions','💬','Auto captions','Listens to the selected clip (or your first video) and writes timed captions with word-by-word animation.',
+  `<div class="g2"><div><label>Language</label><select id="capLang"><option value="hinglish">Hinglish</option><option value="hindi">Hindi देवनागरी</option><option value="english">English</option><option value="translate">Hindi → English</option><option value="auto">Auto detect</option></select></div>
+  <div><label>Accuracy</label><select id="capModel"><option value="Xenova/whisper-base">Fast (~80 MB)</option><option value="Xenova/whisper-small">Best (~250 MB)</option></select></div></div>
+  <label>Caption style</label><div class="capGrid">${CAP_STYLES.map(([id,l,st],i)=>`<button class="capS ${i?'':'on'}" data-cap="${id}" style="font-family:'${st.font}';color:${st.grad?st.color2:st.color};${st.strokeW?'text-shadow:0 2px 0 #000,0 0 4px #000;':''}${st.glow?`text-shadow:0 0 10px ${st.glowC};`:''}${st.bg?'background:#000;':''}">${st.kmode==='hl'||st.kmode==='reveal'?`${st.upper?'NO':'no'} <span style="color:${st.hlColor}">${st.upper?'WAY':'way'}</span>`:st.kmode==='box'?`NO <span style="background:${st.hlBg};padding:0 4px;border-radius:4px">WAY</span>`:(st.upper?'NO WAY':'No way')}<small>${l}</small></button>`).join('')}</div><input type="hidden" id="capSty" value="karaoke">
+  <div class="g3"><div><label>Words</label><select id="capW"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>6</option></select></div><div><label>Size</label><select id="capSize"><option value="55">Small</option><option value="70" selected>Medium</option><option value="90">Large</option></select></div><div><label>Position</label><select id="capPos"><option value="bottom">Bottom</option><option value="middle">Middle</option><option value="top">Top</option></select></div></div>
+  <button data-ai="restyle" style="width:100%;margin-top:12px">Apply style to existing captions</button>`)
   +card('silence','✂','Remove silences','Cuts the quiet gaps out of the selected video clip and closes the gaps.',`<label>Minimum gap</label><select id="silMin"><option value=".4">0.4 s (tight)</option><option value=".7" selected>0.7 s</option><option value="1.2">1.2 s (gentle)</option></select>`)
   +card('vlook','🎨','Match look to reference','Grades every clip and photo to match the colours of a reference photo or video frame.',`<label class="btn" style="width:100%">Choose reference<input type="file" id="vlRef" accept="image/*,video/*" hidden></label>`)}
  h+=card('bg','✂','Remove background','Cuts the person or product out of the selected photo. First use downloads a model (~45 MB).')
   +card('enh','✧','Auto-enhance all','Fixes exposure, contrast and colour on every photo in this '+(isV?'video':'design')+'.')
   +card('pal','◑','Smart colours','Recolours your text and shapes to match the palette of the main photo.');
  B.innerHTML=h;
+ B.querySelectorAll('[data-cap]').forEach(b=>b.onclick=()=>{B.querySelectorAll('[data-cap]').forEach(x=>x.classList.toggle('on',x===b));$('#capSty').value=b.dataset.cap});
  const r=$('#aeRef');if(r)r.onchange=e=>{aeRef=e.target.files[0]||null;$('#aeRefN').textContent=aeRef?'Reference: '+aeRef.name:''};
  const v=$('#vlRef');if(v)v.onchange=e=>{const f=e.target.files[0];if(f)run('Reading reference look…',()=>matchLook(f))}}
 let aeRef=null;
@@ -37,6 +41,7 @@ export function handle(id){const doc=A.doc();
  if(id==='pal')return run('Matching colours…',smartColours);
  if(id==='beats')return run('Detecting beats…',beatSync);
  if(id==='captions')return run('Preparing captions…',captions);
+ if(id==='restyle')return run('Restyling…',async()=>restyle());
  if(id==='silence')return run('Finding silences…',silence);
  if(id==='auto')return run('Auto-editing…',autoEdit)}
 
@@ -97,18 +102,59 @@ async function silence(){const doc=A.doc(),o=A.so();if(!o||(o.type!=='video'&&o.
  doc.objects.splice(idx,1,...parts);A.select(parts[0].id);A.after();A.toast(`Removed ${removed.toFixed(1)} s of silence in ${keep.length-1} cuts`)}
 
 /* ---------- captions (Whisper, on device) ---------- */
-let asr=null;
+export const CAP_STYLES=[
+ ['karaoke','Karaoke yellow',{font:'Montserrat',weight:900,color:'#ffffff',strokeW:.09,stroke:'#000000',upper:true,kmode:'hl',hlColor:'#ffd23f',hlScale:1.12}],
+ ['beast','Viral green',{font:'Bangers',color:'#ffffff',strokeW:.1,stroke:'#000000',upper:true,kmode:'hl',hlColor:'#3ddc97',hlScale:1.18,ls:2}],
+ ['boxword','Word box',{font:'Poppins',weight:800,color:'#ffffff',strokeW:0,upper:true,kmode:'box',hlBg:'#ff5a1f',shadow:{on:true,color:'#000000aa',blur:10,x:0,y:3}}],
+ ['reveal','Word by word',{font:'Anton',color:'#ffffff',strokeW:.07,stroke:'#000000',upper:true,kmode:'reveal',hlColor:'#ff5a1f'}],
+ ['bold','Bold outline',{font:'Montserrat',weight:900,color:'#ffffff',strokeW:.09,stroke:'#000000',upper:true}],
+ ['box','Black box',{font:'Poppins',weight:600,color:'#ffffff',bg:{on:true,color:'#000000',pad:.3,r:10}}],
+ ['yellow','Yellow pop',{font:'Bangers',color:'#ffd23f',strokeW:.08,stroke:'#000000',upper:true,ls:2}],
+ ['neon','Neon glow',{font:'Righteous',color:'#ffffff',glow:40,glowC:'#ff2d95'}],
+ ['gradient','Hot gradient',{font:'Montserrat',weight:900,color:'#ff5a1f',grad:true,color2:'#ffd23f',strokeW:.05,stroke:'#000000',upper:true}],
+ ['cinema','Cinema subtitle',{font:'Inter',weight:500,color:'#ffffff',shadow:{on:true,color:'#000000cc',blur:12,x:0,y:2},sizeK:.7}],
+ ['clean','Clean white',{font:'Inter',weight:700,color:'#ffffff',shadow:{on:true,color:'#000000cc',blur:14,x:0,y:3}}]];
+const DEVA=/[ऀ-ॿ]/;
+// Devanagari -> Hinglish (Roman letters the way people type on WhatsApp)
+const VW={'अ':'a','आ':'aa','इ':'i','ई':'ee','उ':'u','ऊ':'oo','ए':'e','ऐ':'ai','ओ':'o','औ':'au','ऋ':'ri','ऑ':'o','ऍ':'e'};
+const MT={'ा':'aa','ि':'i','ी':'i','ु':'u','ू':'oo','े':'e','ै':'ai','ो':'o','ौ':'au','ृ':'ri','ॉ':'o','ॅ':'e'};
+const CN={'क':'k','ख':'kh','ग':'g','घ':'gh','ङ':'n','च':'ch','छ':'chh','ज':'j','झ':'jh','ञ':'n','ट':'t','ठ':'th','ड':'d','ढ':'dh','ण':'n','त':'t','थ':'th','द':'d','ध':'dh','न':'n','प':'p','फ':'ph','ब':'b','भ':'bh','म':'m','य':'y','र':'r','ल':'l','व':'v','श':'sh','ष':'sh','स':'s','ह':'h','क़':'q','ख़':'kh','ग़':'gh','ज़':'z','ड़':'d','ढ़':'rh','फ़':'f','य़':'y'};
+const NUK={'क':'क़','ख':'ख़','ग':'ग़','ज':'ज़','ड':'ड़','ढ':'ढ़','फ':'फ़','य':'य़'};
+export function hinglish(text){return text.replace(/।/g,'.').replace(/[ऀ-ॿ]+/g,word=>{
+ const ch=[...word],aks=[];for(let i=0;i<ch.length;i++){let c=ch[i];if(ch[i+1]==='़'&&NUK[c]){c=NUK[c];i++}
+  if(CN[c]){const a={c:CN[c],v:null,h:false};if(MT[ch[i+1]]){a.v=MT[ch[++i]]}else if(ch[i+1]==='्'){a.h=true;i++}aks.push(a)}
+  else if(VW[c])aks.push({c:'',v:VW[c]});else if(c==='ं'||c==='ँ'){const nx=ch[i+1];aks.push({nas:/[पबभम]/.test(nx||'')?'m':'n'})}else if(c==='ः')aks.push({nas:'h'});else if(/[०-९]/.test(c))aks.push({raw:String('०१२३४५६७८९'.indexOf(c))})}
+ const isC=a=>a&&a.c!==undefined&&a.c!==''&&!a.nas&&a.raw===undefined;
+ for(const a of aks)if(isC(a))a.sch=!a.v&&!a.h;
+ const cidx=aks.map((a,i)=>isC(a)?i:-1).filter(i=>i>=0),lastC=cidx[cidx.length-1];
+ for(let k=cidx.length-1;k>=0;k--){const i=cidx[k],a=aks[i];if(!a.sch)continue;
+  if(i===lastC&&!aks.slice(i+1).some(x=>x.v)){if(aks.filter(x=>!x.nas).length>1&&!(aks[i+1]&&aks[i+1].nas))a.sch=false;continue}
+  const p=aks[i-1],n=aks[i+1];if(k===0||!p||p.nas||p.h)continue;const pv=p.v||p.sch||(!p.c&&p.v);
+  const nv=n&&isC(n)&&(n.v||n.sch);if(pv&&nv&&!(aks[i+2]&&aks[i+2].h))a.sch=false}
+ let out='';for(const a of aks){if(a.raw!==undefined)out+=a.raw;else if(a.nas)out+=a.nas;else out+=a.c+(a.v||'')+(a.sch?'a':'')}
+ const W={'में':'mein','मैं':'main','हैं':'hain','है':'hai','हूँ':'hoon','हूं':'hoon','भाई':'bhai','नहीं':'nahi','क्यों':'kyun','यह':'yeh','वह':'woh','हम':'hum','और':'aur','तू':'tu','तो':'toh','भी':'bhi'};
+ if(W[word])return W[word];
+ out=out.replace(/chchh/g,'cch').replace(/aai$/,'ai');if(out.length>3)out=out.replace(/aa$/,'a');return out})}
+let asr={};
 async function captions(){const doc=A.doc();let o=A.so();if(!o||(o.type!=='video'&&o.type!=='audio'))o=doc.objects.find(q=>q.type==='video')||doc.objects.find(q=>q.type==='audio');if(!o)throw new Error('Add a video or music clip first');
- const {pipeline}=await lib();if(!asr)asr=await pipeline('automatic-speech-recognition','Xenova/whisper-base',{progress_callback:prog('Captions')});
+ const model=$('#capModel').value,mode=$('#capLang').value;const {pipeline}=await lib();
+ if(!asr[model])asr[model]=await pipeline('automatic-speech-recognition',model,{progress_callback:prog('Captions')});
  status('Listening to the audio…',null);const pcm=await decode(assets.get(o.src).blob,16000),sp=o.speed||1,s0=Math.floor((o.in||0)*16000),s1=Math.min(pcm.length,Math.ceil(((o.in||0)+o.dur*sp)*16000));
- const lang=$('#capLang').value,opt={return_timestamps:true,chunk_length_s:30,stride_length_s:5,task:$('#capTask').value};if(lang)opt.language=lang;
- const res=await asr(pcm.slice(s0,s1),opt);const chunks=(res.chunks||[{timestamp:[0,o.dur*sp],text:res.text}]).filter(c=>c.text&&c.text.trim());if(!chunks.length)throw new Error('No speech detected');
- const W=+$('#capW').value,sty=$('#capSty').value,track=Math.max(0,...doc.objects.filter(q=>q.type!=='audio').map(q=>q.track||0))+1;A.mark();let n=0;
- for(const c of chunks){const[a0,a1]=c.timestamp,b0=a0??0,b1=a1??b0+2,words=c.text.trim().split(/\s+/),groups=[];for(let i=0;i<words.length;i+=W)groups.push(words.slice(i,i+W).join(' '));
-  groups.forEach((g,i)=>{const gs=b0+(b1-b0)*i/groups.length,ge=b0+(b1-b0)*(i+1)/groups.length,size=Math.round(doc.w*.065);
-   const st={bold:{font:'Montserrat',weight:900,color:'#ffffff',strokeW:Math.round(size*.09),stroke:'#000000',upper:true},box:{font:'Poppins',weight:600,color:'#ffffff',bg:{on:true,color:'#000000',pad:Math.round(size*.3),r:10}},yellow:{font:'Bangers',color:'#ffd23f',strokeW:Math.round(size*.08),stroke:'#000000',upper:true},clean:{font:'Inter',weight:600,color:'#ffffff',shadow:{on:true,color:'#000000cc',blur:14,x:0,y:3}}}[sty];
-   const t=T(g,doc.w*.08,doc.h*.72,doc.w*.84,size,st.font,st.color,{...st,name:'Caption'});Object.assign(t,{start:o.start+gs/sp,dur:Math.max(.25,(ge-gs)/sp),track,animIn:'pop',animOut:'none',animDur:.18,loop:'none'});doc.objects.push(t);n++})}
- A.after();A.toast(`Added ${n} captions on track V${track+1}`)}
+ const opt={return_timestamps:true,chunk_length_s:30,stride_length_s:5,task:mode==='translate'?'translate':'transcribe'};
+ if(mode==='hinglish'||mode==='hindi'||mode==='translate')opt.language='hindi';else if(mode==='english')opt.language='english';
+ const res=await asr[model](pcm.slice(s0,s1),opt);let chunks=(res.chunks||[{timestamp:[0,o.dur*sp],text:res.text}]).filter(c=>c.text&&c.text.trim());if(!chunks.length)throw new Error('No speech detected');
+ if(mode==='hinglish')chunks=chunks.map(c=>({...c,text:hinglish(c.text)}));
+ const W=+$('#capW').value,track=Math.max(0,...doc.objects.filter(q=>q.type!=='audio').map(q=>q.track||0))+1;A.mark();let n=0;
+ for(const c of chunks){const b0=c.timestamp[0]??0,b1=c.timestamp[1]??b0+2,words=c.text.trim().split(/\s+/),tot=words.reduce((s,w)=>s+w.length+2,0);let acc=0;const wt=words.map(w=>{acc+=w.length+2;return b0+(b1-b0)*acc/tot});
+  for(let i=0;i<words.length;i+=W){const g=words.slice(i,i+W),gs=i?wt[i-1]:b0,ge=wt[Math.min(words.length,i+W)-1];
+   const t=capObj(doc,g.join(' '));Object.assign(t,{start:o.start+gs/sp,dur:Math.max(.2,(ge-gs)/sp),track,animIn:'pop',animOut:'none',animDur:.15,loop:'none',kw:g.map((_,j)=>(wt[i+j]-gs)/sp)});doc.objects.push(t);n++}}
+ A.after();A.toast(`Added ${n} captions on track V${track+1}. Tap any caption to edit its text.`)}
+function capObj(doc,text){const st=CAP_STYLES.find(s=>s[0]===$('#capSty').value)[2],size=Math.round(doc.w*($('#capSize').value/1000)*(st.sizeK||1)),pos=$('#capPos').value,deva=DEVA.test(text);
+ const e={...st,name:'Caption',lh:1.15};delete e.sizeK;if(e.strokeW)e.strokeW=Math.max(2,Math.round(size*e.strokeW));if(e.bg)e.bg={...e.bg,on:true,pad:Math.round(size*e.bg.pad)};
+ if(deva){e.font=['Inter','Poppins'].includes(st.font)?'Mukta':'Baloo 2';e.weight=700;e.upper=false}
+ const t=T(text,doc.w*.07,0,doc.w*.86,size,e.font,e.color,e);t.y=pos==='top'?doc.h*.14:pos==='middle'?doc.h*.45:doc.h*.7;return t}
+function restyle(){const doc=A.doc(),caps=doc.objects.filter(o=>o.name==='Caption');if(!caps.length)throw new Error('No captions yet');A.mark();
+ for(const o of caps){const n=capObj(doc,o.text);for(const k of['font','weight','color','color2','grad','strokeW','stroke','upper','kmode','hlColor','hlBg','hlScale','glow','glowC','shadow','bg','ls','size','y','x','w'])o[k]=n[k]}A.after();A.toast(`Restyled ${caps.length} captions`)}
 
 /* ---------- reference analysis + look matching ---------- */
 async function refFromFile(f){if(f.type.startsWith('image')){const img=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=URL.createObjectURL(f)});return{st:refInfo(img).st,shot:null}}

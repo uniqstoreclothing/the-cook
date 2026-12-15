@@ -34,7 +34,7 @@ export function drawFrame(x,doc,opt={}){const t=opt.t??(doc.thumbT??VT.t);applyK
  const list=doc.objects.filter(o=>o.type!=='audio'&&!o.hidden&&active(o,t)).sort((a,b)=>(a.track||0)-(b.track||0));
  for(const o of list){const f=animFx(o,t,doc),cx=o.x+o.w/2,cy=o.y+(o.h||0)/2;x.save();x.translate(cx+f.dx,cy+f.dy);x.rotate(f.rot*Math.PI/180);x.scale(f.s,f.s);x.translate(-cx,-cy);
   if(f.wipe<1){x.beginPath();x.rect(o.x-2,o.y-2,(o.w+4)*f.wipe,(o.h||0)+4);x.clip()}
-  if(f.blur&&o.type!=='video')x.filter=`blur(${f.blur}px)`;drawObj(x,{...o,op:(o.op??1)*f.op,__blur:f.blur},opt.raw);x.restore()}
+  if(f.blur&&o.type!=='video')x.filter=`blur(${f.blur}px)`;drawObj(x,{...o,op:(o.op??1)*f.op,__blur:f.blur,__wi:o.kw?Math.max(0,o.kw.findIndex(e=>t-o.start<e)===-1?o.kw.length-1:o.kw.findIndex(e=>t-o.start<e)):null},opt.raw);x.restore()}
  x.restore()}
 hooks.frame=drawFrame;
 
