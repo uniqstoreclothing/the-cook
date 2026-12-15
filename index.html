@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>THE COOK</title>
+<meta name="claude:search" content="THE COOK is a personal creative studio web app for designing posters, social posts, stories and thumbnails. It has a dashboard with design and video templates and recent projects, a video editor with a multi-track timeline, animations, keyframes, video export and on-device AI tools such as background removal, auto captions, beat sync, silence removal and auto-edit, and a full photo and design editor with layers, text, shapes, filters, colour adjustments, reference colour matching and export. Similar to Canva or PicsArt, running in the browser.">
+<meta name="theme-color" content="#121214">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Inter:wght@400;500;600;800&family=Montserrat:wght@400;800;900&family=Poppins:wght@400;600;800&family=Oswald:wght@400;700&family=Playfair+Display:ital,wght@0,700;1,700&family=Pacifico&family=Permanent+Marker&family=Monoton&family=Caveat:wght@700&family=Bangers&family=Righteous&family=Teko:wght@500;700&family=Archivo+Black&family=Dancing+Script:wght@700&family=Cinzel:wght@700&family=Russo+One&family=Lobster&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head><body>
+
+<section id="home" class="view on">
+  <header class="top"><div class="logo">THE <b>COOK</b></div><nav><a href="#projects">Projects</a><a href="#tpl">Templates</a></nav></header>
+  <div class="hero">
+    <div class="heroT"><h1>LET HIM<br><b>COOK.</b></h1><p>Your own studio for posters, posts, stories and thumbnails. Everything stays on this device.</p>
+      <div class="row"><button class="pri big" data-new="1080x1350">Start cooking</button><label class="btn big">Open a photo<input type="file" id="homeUp" accept="image/*" hidden></label></div></div>
+    <div class="quick" id="quick"></div>
+  </div>
+  <div class="ticker"><div id="tick"></div></div>
+  <div class="sec" id="tpl"><div class="secH"><h2>Templates</h2><div class="chips" id="cats"></div></div><div class="tgrid" id="tgrid"></div></div>
+  <div class="sec" id="projects"><div class="secH"><h2>Your projects</h2></div><div class="tgrid" id="recent"></div></div>
+  <footer class="foot">THE COOK · Preview 3 · saved locally in this browser</footer>
+</section>
+
+<section id="editor" class="view">
+  <header class="ebar">
+    <button class="ic" id="back" aria-label="Back to dashboard">←</button>
+    <input id="pname" aria-label="Project name">
+    <span id="saveSt" class="mute">Saved locally</span>
+    <div class="sp"></div>
+    <button class="ic" id="undo" aria-label="Undo">↶</button><button class="ic" id="redo" aria-label="Redo">↷</button>
+    <button id="cmpBtn" title="Before / after">◐ <span class="lbl">Compare</span></button>
+    <button class="pri" id="expBtn">⇩ <span class="lbl">Export</span></button>
+  </header>
+  <div class="ework">
+    <nav class="rail" id="rail">
+      <button data-tab="media" class="on"><i>▣</i>Media</button>
+      <button data-tab="text"><i>T</i>Text</button>
+      <button data-tab="elements"><i>◆</i>Elements</button>
+      <button data-tab="layers"><i>☰</i>Layers</button>
+      <button data-tab="ai" class="aiTab"><i>✦</i>AI</button>
+      <button data-tab="canvas"><i>⬚</i>Canvas</button>
+      <button data-tab="props" class="mobOnly"><i>✎</i>Edit</button>
+    </nav>
+    <aside class="left sheet" id="left"><div class="shH"><b id="leftT">Media</b><button class="ic close" data-close="left">✕</button></div><div class="shB" id="leftB"></div></aside>
+    <main class="stage" id="stage"><canvas id="cv"></canvas>
+      <div class="zoom"><button class="ic" id="zOut">−</button><span id="zPct">100%</span><button class="ic" id="zIn">+</button><button id="zFit">Fit</button></div>
+      <div class="hint" id="hint"></div></main>
+    <div class="tl" id="tl"></div>
+    <aside class="props sheet" id="props"><div class="shH"><b id="propT">Properties</b><button class="ic close" data-close="props">✕</button></div><div class="shB" id="propB"></div></aside>
+  </div>
+</section>
+
+<div class="modal" id="exp"><div class="mBox"><div class="shH"><b>Export</b><button class="ic" data-x="exp">✕</button></div>
+  <div class="mBody"><div class="expV">
+  <div class="expGrid"><div><label>Resolution</label><div class="seg" id="vRes"><button data-v="720">720p</button><button data-v="1080" class="on">1080p</button></div>
+  <label>Quality</label><div class="seg" id="vQ"><button data-v="5">Small</button><button data-v="10" class="on">High</button><button data-v="18">Max</button></div>
+  <p class="small mute" style="margin-top:14px">The video plays through once while it records, with sound. Keep this tab open until it finishes.</p>
+  <button class="pri big" id="vGo">Export video</button><button class="big" id="vStop" style="display:none;width:100%;margin-top:8px">Cancel</button>
+  <div class="bar"><i id="vBar"></i></div><p class="small" id="vPct"></p></div>
+  <div class="ePrev"><div id="vOut" style="display:none;width:100%"><video id="vVid" controls playsinline></video><a id="vDl" class="btn big" style="margin-top:12px">Download</a></div><p class="mute small">Your exported video appears here.</p></div></div></div>
+  <div class="expI"><div class="expGrid"><div><label>Format</label><div class="seg" id="eFmt"><button data-v="png" class="on">PNG</button><button data-v="jpeg">JPEG</button><button data-v="webp">WebP</button></div>
+  <label>Quality <output id="eQo">92</output></label><input type="range" id="eQ" min="40" max="100" value="92">
+  <label>Size</label><div class="seg" id="eSc"><button data-v="1" class="on">1×</button><button data-v="2">2×</button><button data-v="0.5">0.5×</button></div>
+  <p class="mute" id="eInfo"></p><button class="pri big" id="eGo">Export image</button><a id="eDl" class="btn big" style="display:none">Download</a></div>
+  <div class="ePrev"><img id="eImg" alt="Export preview"><p class="mute small">If download is blocked, long-press or right-click the image to save.</p></div></div></div></div></div></div>
+
+<div class="ctx" id="ctx"></div>
+<div class="toast" id="toast"></div>
+<script type="module" src="js/app.js"></script>
+</body></html>
