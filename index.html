@@ -19,8 +19,14 @@
       <div class="row"><button class="pri big" data-new="1080x1350">Start cooking</button><label class="btn big">Open a photo<input type="file" id="homeUp" accept="image/*" hidden></label></div></div>
     <div class="quick" id="quick"></div>
   </div>
+  <div class="sec qtools"><div class="secH"><h2>Quick tools</h2></div><div class="qt">
+    <button data-qt="captions"><i>CC</i><b>Auto captions</b><span>Hindi, English or Hinglish captions for your video</span></button>
+    <button data-qt="ref"><i>◎</i><b>Copy a reel's edit</b><span>Pick your clips, then upload a reel to copy its style</span></button>
+    <button data-qt="auto"><i>✦</i><b>Auto-edit my clips</b><span>Cuts on the beat with transitions and a title</span></button>
+    <button data-qt="bg"><i>⬚</i><b>Remove background</b><span>Cut out a person or product from a photo</span></button>
+  </div><input type="file" id="qtUp" multiple hidden></div>
   <div class="ticker"><div id="tick"></div></div>
-  <div class="sec" id="tpl"><div class="secH"><h2>Templates</h2><input id="tSearch" type="search" placeholder="Search templates" aria-label="Search templates"></div><div class="chips" id="cats"></div><div class="tgrid" id="tgrid"></div></div>
+  <div class="sec" id="tpl"><div class="secH"><h2>Templates <small id="tCount" class="tcount"></small></h2><input id="tSearch" type="search" placeholder="Search templates" aria-label="Search templates"></div><div class="chips" id="cats"></div><div class="chips themes" id="themes"></div><div class="tgrid" id="tgrid"></div></div>
   <div class="sec" id="projects"><div class="secH"><h2>Your projects</h2><label class="btn">Restore backup<input type="file" id="restore" accept=".cook,application/json" hidden></label></div><div class="tgrid" id="recent"></div></div>
   <footer class="foot">THE COOK · Final · saved locally in this browser</footer>
 </section>
@@ -46,7 +52,7 @@
       <button data-tab="props" class="mobOnly"><i>✎</i>Edit</button>
     </nav>
     <aside class="left sheet" id="left"><div class="shH"><b id="leftT">Media</b><button class="ic close" data-close="left">✕</button></div><div class="shB" id="leftB"></div></aside>
-    <main class="stage" id="stage"><canvas id="cv"></canvas>
+    <main class="stage" id="stage"><div class="qbar" id="qbar"></div><canvas id="cv"></canvas>
       <div class="zoom"><button class="ic" id="zOut">−</button><span id="zPct">100%</span><button class="ic" id="zIn">+</button><button id="zFit">Fit</button></div>
       <div class="hint" id="hint"></div></main>
     <div class="tl" id="tl"></div>

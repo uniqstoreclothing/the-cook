@@ -241,3 +241,46 @@ label.btn{color:var(--ink);margin:0;font-size:15px}
 .capS.on{outline:2px solid var(--ac);outline-offset:1px}
 .capBtn{font-weight:800;color:var(--ac)}
 @media(max-width:820px){#tSearch{max-width:none}}
+.tcount{font:500 14px Inter,sans-serif;color:var(--mute);margin-left:8px;vertical-align:middle}
+.card .th{min-height:120px}
+.aiC.rhero{border-color:#5a3a2e;background:linear-gradient(160deg,#2a1810,var(--pn2) 60%)}
+.rc{background:#151518;border:1px solid var(--ln);border-radius:12px;padding:14px;margin-top:12px}
+.rc>b{display:block;margin-bottom:8px}
+.rrow{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid #26262c;font-size:13px}
+.rrow>span:first-child{color:var(--mute);flex:none}.rrow em{font-style:normal;text-align:right}
+.rcap{font-size:18px}
+.sw1{display:inline-block;width:22px;height:22px;border-radius:6px;border:1px solid #fff3;vertical-align:middle}
+.sv{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #26262c}.sv span{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sv button{min-height:34px;padding:0 10px;font-size:13px}.pal.sm{width:60px;height:22px;margin:0;flex:none}
+
+/* ---- quick tools + quick bar ---- */
+.qtools{padding-top:30px;padding-bottom:10px}
+.qt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.qt button{flex-direction:column;align-items:flex-start;text-align:left;white-space:normal;min-height:132px;padding:18px;border-radius:16px;gap:6px;background:var(--pn)}
+.qt button i{font-style:normal;font-weight:800;color:var(--ac);background:var(--ac2);width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:18px}
+.qt button b{font-size:17px}.qt button span{color:var(--mute);font-size:13px;line-height:1.4}
+.qt button:hover{border-color:var(--ac);transform:translateY(-2px)}
+.qbar{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:3;display:flex;gap:6px;background:#1c1c1fee;border:1px solid var(--ln);border-radius:14px;padding:5px;max-width:calc(100% - 20px);overflow-x:auto;scrollbar-width:none}
+.qbar button{min-height:40px;font-size:13px;border:0;background:none;gap:6px;padding:0 10px;flex:none}
+.qbar button i{font-style:normal;font-weight:800;color:var(--ac)}
+.qbar button:hover{background:var(--ac2)}
+.aiC.flash{animation:fl 1.4s ease}
+@keyframes fl{0%,60%{box-shadow:0 0 0 3px var(--ac)}100%{box-shadow:0 0 0 0 transparent}}
+
+/* ---- template browser ---- */
+.trows{display:flex;flex-direction:column;gap:30px}
+.trh{display:flex;align-items:baseline;gap:10px;margin-bottom:12px}
+.trh h3{font:28px/1 var(--disp);margin:0;font-weight:400;letter-spacing:.02em}
+.trh .see{margin-left:auto;min-height:34px;font-size:13px;border-radius:99px}
+.tscroll{display:grid;grid-auto-flow:column;grid-auto-columns:170px;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px;scrollbar-width:thin}
+.tscroll>*{scroll-snap-align:start}
+.tc{position:relative;transition:transform .15s,border-color .15s}
+.tc:hover{transform:translateY(-4px) scale(1.03);z-index:2;box-shadow:0 14px 30px #000a}
+.tc .use{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);background:var(--ac);color:#fff;font-weight:600;font-size:13px;padding:8px 14px;border-radius:99px;opacity:0;transition:opacity .15s;pointer-events:none;white-space:nowrap}
+.tc:hover .use{opacity:1}
+.tc .vb{position:absolute;top:8px;right:8px;background:#000a;color:#fff;font-size:11px;padding:3px 7px;border-radius:99px}
+.tc .meta b{font-size:13px}
+.card.more{display:grid;place-items:center;color:var(--ac);font-weight:600;min-height:100%;aspect-ratio:auto}
+.themes{margin:-8px 0 18px}.themes button{min-height:32px;font-size:12px}
+@media(max-width:820px){.qt{grid-template-columns:repeat(2,minmax(0,1fr))}.qt button{min-height:120px;padding:14px}.qt button span{display:none}
+ .tscroll{grid-auto-columns:42%}.qbar{top:6px}.qbar button{font-size:12px;padding:0 8px}.tc:hover{transform:none}}

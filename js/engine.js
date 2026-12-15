@@ -18,6 +18,12 @@ export function shapePath(x,k,w,h,r=0){const W=w/2,H=h/2;x.beginPath();
  else if(k==='hex'){for(let i=0;i<6;i++){const a=i*Math.PI/3;x.lineTo(Math.cos(a)*W,Math.sin(a)*H)}x.closePath()}
  else if(k==='heart'){x.moveTo(0,H);x.bezierCurveTo(-W*1.2,H*.1,-W*.9,-H*1.1,0,-H*.45);x.bezierCurveTo(W*.9,-H*1.1,W*1.2,H*.1,0,H)}
  else if(k==='blob'){x.moveTo(0,-H);x.bezierCurveTo(W*.9,-H,W,-H*.2,W*.9,H*.3);x.bezierCurveTo(W*.7,H,-W*.3,H,-W*.8,H*.5);x.bezierCurveTo(-W*1.1,-H*.1,-W*.6,-H,0,-H)}
+ else if(k==='ring')x.ellipse(0,0,W,H,0,0,Math.PI*2);
+ else if(k==='scribble'){for(let i=0;i<=120;i++){const t=i/120*Math.PI*2*1.85-.6,r=1+.05*Math.sin(t*2.3),px=Math.cos(t)*W*r*(1-.03*i/120),py=Math.sin(t)*H*r*(1+.04*i/120);i?x.lineTo(px,py):x.moveTo(px,py)}}
+ else if(k==='squiggle'){for(let i=0;i<=60;i++){const px=-W+w*i/60,py=Math.sin(i/60*Math.PI*6)*H*.6;i?x.lineTo(px,py):x.moveTo(px,py)}}
+ else if(k==='curvearrow'){x.moveTo(-W,H*.8);x.quadraticCurveTo(-W*.2,-H*1.1,W*.8,-H*.5);x.moveTo(W*.8,-H*.5);x.lineTo(W*.35,-H*.75);x.moveTo(W*.8,-H*.5);x.lineTo(W*.55,-H*.05)}
+ else if(k==='bolt'){x.moveTo(W*.15,-H);x.lineTo(-W*.75,H*.15);x.lineTo(-W*.05,H*.15);x.lineTo(-W*.2,H);x.lineTo(W*.75,-H*.2);x.lineTo(W*.05,-H*.2);x.closePath()}
+ else if(k==='pill'){const r=Math.min(W,H);x.roundRect?x.roundRect(-W,-H,w,h,r):x.rect(-W,-H,w,h)}
  else x.rect(-W,-H,w,h)}
 
 export function fontStr(o,s){return `${o.italic?'italic ':''}${o.weight||400} ${s}px "${o.font}"`}
@@ -35,7 +41,7 @@ export function drawObj(x,o,raw){if(o.hidden)return;x.save();
  const noSh=()=>{x.shadowColor='transparent';x.shadowBlur=0;x.shadowOffsetX=0;x.shadowOffsetY=0};
  if(o.type==='shape'){shapePath(x,o.shape,w,h,o.radius);setSh();
   x.fillStyle=o.grad?grad(x,o,w,h,o.fill,o.fill2,o.gang):o.fill;if(o.fill!=='none')x.fill();noSh();
-  if(o.strokeW){x.lineWidth=o.strokeW;x.strokeStyle=o.stroke;x.lineJoin='round';x.stroke()}}
+  if(o.strokeW){x.lineWidth=o.strokeW;x.strokeStyle=o.stroke;x.lineJoin='round';x.lineCap='round';x.stroke()}}
  else if(o.type==='image'||o.type==='video'){const a=assets.get(o.src);const mk=()=>{if(o.mask==='circle')shapePath(x,'circle',w,h);else if(o.mask&&o.mask!=='none')shapePath(x,o.mask,w,h,o.radius);else shapePath(x,'rect',w,h,o.radius||0)};
   if(S&&S.on){mk();setSh();x.fillStyle='#000';x.fill();noSh()}
   x.save();mk();x.clip();

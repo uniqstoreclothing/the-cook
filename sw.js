@@ -1,5 +1,5 @@
 // THE COOK service worker: offline app shell + cached fonts, libraries and AI models
-const V='thecook-v5',SHELL=['./','index.html','css/app.css','js/app.js','js/engine.js','js/fx.js','js/templates.js','js/video.js','js/timeline.js','js/ai.js','js/templates2.js','manifest.json','icons/icon-192.png','icons/icon-512.png'];
+const V='thecook-v7',SHELL=['./','index.html','css/app.css','js/app.js','js/engine.js','js/fx.js','js/templates.js','js/video.js','js/timeline.js','js/ai.js','js/templates2.js','js/templates3.js','js/refcopy.js','manifest.json','icons/icon-192.png','icons/icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!=='thecook-ext').map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET')return;

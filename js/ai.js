@@ -2,9 +2,11 @@
 import {assets,uid,loadAsset} from './engine.js';
 import {stats,refInfo} from './fx.js';
 import {T,I} from './templates.js';
+import {loadMedia} from './video.js';
+import {initRef,analyseVideo,analysePoster,capStyleOf,applyLookTo,applyPoster,autoEditFrom,savedStyles,saveStyle,deleteStyle} from './refcopy.js';
 const TF='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.6.1';
 let A=null,busy=false;
-export function initAI(api){A=api}
+export function initAI(api){A=api;initRef({status,beats,lookAdj,toast:m=>A.toast(m)})}
 const $=s=>document.querySelector(s);
 function status(msg,p){const s=$('#aiSt');if(!s)return;s.style.display=msg?'block':'none';$('#aiMsg').textContent=msg||'';$('#aiBar').style.width=p==null?'100%':Math.round(p*100)+'%';$('#aiBar').classList.toggle('ind',p==null)}
 async function run(label,fn){if(busy){A.toast('Wait for the current AI task to finish');return}busy=true;status(label,null);try{await fn()}catch(e){console.error(e);A.toast(e.message||'AI task failed');status('Failed: '+(e.message||'unknown error'),0)}finally{busy=false;setTimeout(()=>{if(!busy)status('')},2500)}}
@@ -14,7 +16,7 @@ const prog=label=>d=>{if(d.status==='progress'&&d.total)status(`${label} · down
 /* ---------- panel ---------- */
 export function panel(B){const doc=A.doc(),isV=doc.kind==='video',o=A.so();
  const card=(id,ic,title,desc,extra='')=>`<div class="aiC"><div class="aiH"><i>${ic}</i><div><b>${title}</b><p>${desc}</p></div></div>${extra}<button class="pri" data-ai="${id}">${title}</button></div>`;
- let h=`<div class="aiSt" id="aiSt" style="display:none"><p id="aiMsg"></p><div class="bar"><i id="aiBar"></i></div></div>`;
+ let h=`<div class="aiSt" id="aiSt" style="display:none"><p id="aiMsg"></p><div class="bar"><i id="aiBar"></i></div></div>`+refPanel(isV);
  if(isV){h+=card('auto','✦','Auto-edit','Builds a full edit from your uploaded clips and photos: cuts on the beat, transitions, colour look, title and outro.',
   `<div class="g2"><div><label>Style</label><select id="aeStyle"><option value="energetic">Energetic</option><option value="smooth" selected>Smooth</option><option value="cinematic">Cinematic</option></select></div><div><label>Length</label><select id="aeLen"><option value="0">Match music</option><option value="15">15 s</option><option value="30" selected>30 s</option><option value="60">60 s</option></select></div></div>
   <label>Title (optional)</label><input id="aeTitle" placeholder="e.g. DRIP DIWALI"><label class="btn" style="width:100%;margin-top:10px">Reference video or photo (optional)<input type="file" id="aeRef" accept="video/*,image/*" hidden></label><p class="small mute" id="aeRefN"></p>`)
@@ -22,7 +24,7 @@ export function panel(B){const doc=A.doc(),isV=doc.kind==='video',o=A.so();
   +card('captions','💬','Auto captions','Listens to the selected clip (or your first video) and writes timed captions with word-by-word animation.',
   `<div class="g2"><div><label>Language</label><select id="capLang"><option value="hinglish">Hinglish</option><option value="hindi">Hindi देवनागरी</option><option value="english">English</option><option value="translate">Hindi → English</option><option value="auto">Auto detect</option></select></div>
   <div><label>Accuracy</label><select id="capModel"><option value="Xenova/whisper-base">Fast (~80 MB)</option><option value="Xenova/whisper-small">Best (~250 MB)</option></select></div></div>
-  <label>Caption style</label><div class="capGrid">${CAP_STYLES.map(([id,l,st],i)=>`<button class="capS ${i?'':'on'}" data-cap="${id}" style="font-family:'${st.font}';color:${st.grad?st.color2:st.color};${st.strokeW?'text-shadow:0 2px 0 #000,0 0 4px #000;':''}${st.glow?`text-shadow:0 0 10px ${st.glowC};`:''}${st.bg?'background:#000;':''}">${st.kmode==='hl'||st.kmode==='reveal'?`${st.upper?'NO':'no'} <span style="color:${st.hlColor}">${st.upper?'WAY':'way'}</span>`:st.kmode==='box'?`NO <span style="background:${st.hlBg};padding:0 4px;border-radius:4px">WAY</span>`:(st.upper?'NO WAY':'No way')}<small>${l}</small></button>`).join('')}</div><input type="hidden" id="capSty" value="karaoke">
+  <label>Caption style</label><div class="capGrid">${CAP_STYLES.map(([id,l,st],i)=>`<button class="capS ${id===capPick?'on':''}" data-cap="${id}" style="font-family:'${st.font}';color:${st.grad?st.color2:st.color};${st.strokeW?'text-shadow:0 2px 0 #000,0 0 4px #000;':''}${st.glow?`text-shadow:0 0 10px ${st.glowC};`:''}${st.bg?'background:#000;':''}">${st.kmode==='hl'||st.kmode==='reveal'?`${st.upper?'NO':'no'} <span style="color:${st.hlColor}">${st.upper?'WAY':'way'}</span>`:st.kmode==='box'?`NO <span style="background:${st.hlBg};padding:0 4px;border-radius:4px">WAY</span>`:(st.upper?'NO WAY':'No way')}<small>${l}</small></button>`).join('')}</div><input type="hidden" id="capSty" value="${capPick}">
   <div class="g3"><div><label>Words</label><select id="capW"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>6</option></select></div><div><label>Size</label><select id="capSize"><option value="55">Small</option><option value="70" selected>Medium</option><option value="90">Large</option></select></div><div><label>Position</label><select id="capPos"><option value="bottom">Bottom</option><option value="middle">Middle</option><option value="top">Top</option></select></div></div>
   <button data-ai="restyle" style="width:100%;margin-top:12px">Apply style to existing captions</button>`)
   +card('silence','✂','Remove silences','Cuts the quiet gaps out of the selected video clip and closes the gaps.',`<label>Minimum gap</label><select id="silMin"><option value=".4">0.4 s (tight)</option><option value=".7" selected>0.7 s</option><option value="1.2">1.2 s (gentle)</option></select>`)
@@ -31,7 +33,7 @@ export function panel(B){const doc=A.doc(),isV=doc.kind==='video',o=A.so();
   +card('enh','✧','Auto-enhance all','Fixes exposure, contrast and colour on every photo in this '+(isV?'video':'design')+'.')
   +card('pal','◑','Smart colours','Recolours your text and shapes to match the palette of the main photo.');
  B.innerHTML=h;
- B.querySelectorAll('[data-cap]').forEach(b=>b.onclick=()=>{B.querySelectorAll('[data-cap]').forEach(x=>x.classList.toggle('on',x===b));$('#capSty').value=b.dataset.cap});
+ bindRef(isV);if($('#capPos'))$('#capPos').value=capPos;B.querySelectorAll('[data-cap]').forEach(b=>b.onclick=()=>{B.querySelectorAll('[data-cap]').forEach(x=>x.classList.toggle('on',x===b));$('#capSty').value=b.dataset.cap;capPick=b.dataset.cap});
  const r=$('#aeRef');if(r)r.onchange=e=>{aeRef=e.target.files[0]||null;$('#aeRefN').textContent=aeRef?'Reference: '+aeRef.name:''};
  const v=$('#vlRef');if(v)v.onchange=e=>{const f=e.target.files[0];if(f)run('Reading reference look…',()=>matchLook(f))}}
 let aeRef=null;
@@ -149,8 +151,9 @@ async function captions(){const doc=A.doc();let o=A.so();if(!o||(o.type!=='video
   for(let i=0;i<words.length;i+=W){const g=words.slice(i,i+W),gs=i?wt[i-1]:b0,ge=wt[Math.min(words.length,i+W)-1];
    const t=capObj(doc,g.join(' '));Object.assign(t,{start:o.start+gs/sp,dur:Math.max(.2,(ge-gs)/sp),track,animIn:'pop',animOut:'none',animDur:.15,loop:'none',kw:g.map((_,j)=>(wt[i+j]-gs)/sp)});doc.objects.push(t);n++}}
  A.after();A.toast(`Added ${n} captions on track V${track+1}. Tap any caption to edit its text.`)}
-function capObj(doc,text){const st=CAP_STYLES.find(s=>s[0]===$('#capSty').value)[2],size=Math.round(doc.w*($('#capSize').value/1000)*(st.sizeK||1)),pos=$('#capPos').value,deva=DEVA.test(text);
- const e={...st,name:'Caption',lh:1.15};delete e.sizeK;if(e.strokeW)e.strokeW=Math.max(2,Math.round(size*e.strokeW));if(e.bg)e.bg={...e.bg,on:true,pad:Math.round(size*e.bg.pad)};
+let capPick='karaoke',capPos='bottom';
+function capObj(doc,text){const st=(CAP_STYLES.find(s=>s[0]===$('#capSty').value)||CAP_STYLES[0])[2],size=Math.round(st.sizeRel?doc.w*Math.min(.12,Math.max(.045,st.sizeRel)):doc.w*($('#capSize').value/1000)*(st.sizeK||1)),pos=$('#capPos').value,deva=DEVA.test(text);
+ const e={...st,name:'Caption',lh:1.15};delete e.sizeK;delete e.sizeRel;if(e.strokeW)e.strokeW=Math.max(2,Math.round(size*e.strokeW));if(e.bg)e.bg={...e.bg,on:true,pad:Math.round(size*e.bg.pad)};
  if(deva){e.font=['Inter','Poppins'].includes(st.font)?'Mukta':'Baloo 2';e.weight=700;e.upper=false}
  const t=T(text,doc.w*.07,0,doc.w*.86,size,e.font,e.color,e);t.y=pos==='top'?doc.h*.14:pos==='middle'?doc.h*.45:doc.h*.7;return t}
 function restyle(){const doc=A.doc(),caps=doc.objects.filter(o=>o.name==='Caption');if(!caps.length)throw new Error('No captions yet');A.mark();
@@ -190,3 +193,43 @@ async function autoEdit(){const doc=A.doc(),P=A.P();const media=(P.uploads||[]).
  const end=T('THE END',doc.w*.1,doc.h*.45,doc.w*.8,Math.round(doc.w*.06),'Oswald','#ffffff',{ls:12,weight:700});Object.assign(end,{start:Math.max(0,total-2),dur:2,track:1,animIn:'fade',animOut:'none',animDur:.6,loop:'none'});if(title)doc.objects.push(end);
  if(musicId)doc.objects.push({id:uid(),type:'audio',name:'Music',src:musicId,x:0,y:0,w:0,h:0,rot:0,op:1,blend:'source-over',start:0,in:0,dur:Math.min(total,musDur),track:0,vol:1,fadeIn:.3,fadeOut:1.5});
  A.after();A.seek(0);A.toast(`Auto-edit done: ${cuts.length-1} cuts${bpm?` at ${bpm} BPM`:''}. Undo brings back your old timeline.`)}
+
+/* ---------- reference copier UI ---------- */
+let curRef=null;
+const TRN={none:'Hard cut',flash:'Flash',fade:'Dip to black',blur:'Dissolve','zoom-out':'Zoom punch'};
+function refCard(r){if(!r)return'';const sp=(s,txt)=>s?`<span class="rcap" style="font-family:'${s.font}';color:${s.color};${s.strokeW?'text-shadow:0 2px 0 #000,0 0 4px #000;':''}${s.bg?`background:${s.bg.color};padding:2px 8px;border-radius:6px;`:''}">${esc(s.upper?txt.toUpperCase():txt)}${s.hlColor?` <b style="color:${s.hlColor}">${s.upper?'WORD':'word'}</b>`:''}</span>`:'<span class="mute small">No text found</span>';
+ if(r.kind==='poster')return`<div class="rc"><b>${esc(r.name)}</b><div class="pal">${r.pal.map(c=>`<i style="background:${c}"></i>`).join('')}</div>
+  <div class="rrow"><span>Headline</span>${sp(r.head,'Headline')}</div><div class="rrow"><span>Body text</span>${sp(r.body,'Body text')}</div><div class="rrow"><span>Background</span><i class="sw1" style="background:${r.bg}"></i> <span>Accent</span><i class="sw1" style="background:${r.accent}"></i></div>
+  <div class="g2" style="margin-top:12px"><button class="pri" data-rc="poster">Apply to my design</button><button data-rc="save">Save style</button></div></div>`;
+ const avg=r.shots.reduce((a,b)=>a+b,0)/r.shots.length;
+ return`<div class="rc"><b>${esc(r.name)}</b>
+  <div class="rrow"><span>Pace</span><em>${r.shots.length} shots · ${avg.toFixed(1)} s each${r.bpm?` · ${r.bpm} BPM${r.onBeat?' · cuts on the beat':''}`:''}</em></div>
+  <div class="rrow"><span>Transitions</span><em>${Object.entries(r.mix).map(([k,v])=>`${TRN[k]||k} ×${v}`).join(' · ')||'Hard cuts'}</em></div>
+  <div class="rrow"><span>Motion</span><em>${r.zoomy>.25?'Zoom-ins':'Steady'}${r.shaky>.2?' · Camera shake':''}</em></div>
+  <div class="pal">${r.pal.map(c=>`<i style="background:${c}"></i>`).join('')}</div>
+  <div class="rrow"><span>Captions</span>${sp(r.cap,'Caption')}</div>${r.title?`<div class="rrow"><span>Title</span>${sp(r.title,r.title.text.slice(0,18))}</div>`:''}
+  <label>Your title (optional)</label><input id="rcTitle" placeholder="e.g. MATCH DAY">
+  <div class="g2"><div><label>Length</label><select id="rcLen"><option value="ref">Same as reference (${Math.round(r.dur)} s)</option><option value="music">Match music</option><option value="15">15 s</option><option value="30">30 s</option></select></div>
+  <div><label>Music</label><select id="rcMus"><option value="mine">My uploaded music</option>${r.audio?'<option value="ref">Reference audio</option>':''}<option value="none">No music</option></select></div></div>
+  <button class="pri" data-rc="edit" style="width:100%;margin-top:12px">✦ Edit my clips like this</button>
+  <div class="g3" style="margin-top:8px"><button data-rc="look">Colour</button><button data-rc="caps">Captions</button><button data-rc="save">Save</button></div></div>`}
+function savedHTML(kind){const S=savedStyles().filter(s=>s.kind===kind);return S.length?`<h4 style="margin-top:16px">My saved styles</h4>${S.map(s=>`<div class="sv"><div class="pal sm">${(s.pal||[]).map(c=>`<i style="background:${c}"></i>`).join('')}</div><span>${esc(s.name)}</span><button data-rcs="${s.id}">Use</button><button data-rcd="${s.id}" aria-label="Delete style">✕</button></div>`).join('')}`:''}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export function refPanel(isV){return`<div class="aiC rhero"><div class="aiH"><i>◎</i><div><b>Copy a reference ${isV?'edit':'design'}</b><p>${isV?'Upload a reel you love. THE COOK studies its cuts, transitions, motion, colours, music tempo and caption style, then edits your clips the same way.':'Upload a poster you love. THE COOK reads its colours and text styles and restyles your design to match.'}</p></div></div>
+ <label class="btn" style="width:100%">${isV?'Upload reference reel':'Upload reference poster'}<input type="file" id="rcUp" accept="${isV?'video/*':'image/*'}" hidden></label><div id="rcOut">${curRef&&(curRef.kind==='video')===isV?refCard(curRef):''}</div>${savedHTML(isV?'video':'poster')}</div>`}
+export function bindRef(isV){const u=document.querySelector('#rcUp');if(u)u.onchange=e=>{const f=e.target.files[0];if(!f)return;run('Studying the reference…',async()=>{curRef=isV?await analyseVideo(f):await analysePoster(f);rerender();A.toast('Reference analysed')})}}
+function rerender(){const B=document.querySelector('#leftB');if(B)panel(B)}
+async function useRefCaps(r){const st=capStyleOf(r);if(!st){A.toast('No caption style found in that reference');return}const s=r.cap||r.title;st.sizeRel=s.sizeRel;const i=CAP_STYLES.findIndex(c=>c[0]==='ref');const e=['ref','From reference',st];if(i>=0)CAP_STYLES[i]=e;else CAP_STYLES.unshift(e);capPick='ref';capPos=s.pos||'bottom';rerender();
+ if(A.doc().objects.some(o=>o.name==='Caption')){restyle()}else A.toast('Caption style ready: run Auto captions below')}
+export async function refAction(id,sid){const doc=A.doc();let r=sid?savedStyles().find(s=>s.id===sid):curRef;if(!r)return;if(sid){curRef=r;rerender();return}
+ if(id==='save'){saveStyle(r);rerender();A.toast('Style saved. Find it under My saved styles.');return}
+ if(id==='poster')return run('Restyling…',async()=>{A.mark();const n=applyPoster(doc,r);A.after();A.toast(`Restyled ${n} layers`)});
+ if(id==='look')return run('Grading…',async()=>{A.mark();const n=applyLookTo(doc,r);A.after();A.toast(`Colour look applied to ${n} clips`)});
+ if(id==='caps')return run('Copying caption style…',()=>useRefCaps(r));
+ if(id==='edit')return run('Editing like the reference…',async()=>{const P=A.P();let musicId=null;const mode=$('#rcMus').value;
+  if(mode==='ref'&&r.audio){const idA='m-'+uid(),a=await loadMedia(idA,new Blob([r.audio],{type:(r.audio.type||'video/mp4').replace('video','audio')}));if(a){musicId=idA;A.addUpload(idA)}}
+  else if(mode==='mine')musicId=(P.uploads||[]).find(k=>assets.get(k)&&assets.get(k).kind==='audio')||null;
+  let bts=null,mdur=0;if(musicId){status('Finding the beat…',null);const b=await beats(assets.get(musicId).blob);bts=b.beats;mdur=b.dur}
+  const L=$('#rcLen').value,total=L==='ref'?r.dur:L==='music'?(mdur||r.dur):+L;A.mark();
+  const n=autoEditFrom(doc,P,r,{musicId,total,beats:bts,title:$('#rcTitle').value.trim()});if(r.cap){await useRefCaps(r)}A.after();A.seek(0);A.toast(`Done: ${n} cuts in the reference style. Undo brings back your old timeline.`)})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rc],[data-rcs],[data-rcd]');if(!b)return;if(b.dataset.rcd){deleteStyle(b.dataset.rcd);rerender();return}refAction(b.dataset.rc,b.dataset.rcs)});
