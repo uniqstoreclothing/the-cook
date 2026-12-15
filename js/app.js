@@ -36,7 +36,7 @@ async function renderHome(){
  $('#tgrid').innerHTML=list.map(t=>`<button class="card" data-tpl="${t.id}"><div class="th"></div><div class="meta"><b>${esc(t.name)}</b><em>${t.cat}</em></div></button>`).join('');
  list.forEach(t=>{const d=t.make();$(`[data-tpl="${t.id}"] .th`).append(thumb(d,300))});
  const ps=(await dbAll()).sort((a,b)=>b.updated-a.updated);
- $('#recent').innerHTML=ps.length?ps.map(p=>`<div class="card" data-open="${p.id}" role="button" tabindex="0"><div class="th">${p.thumb?`<img src="${p.thumb}" alt="">`:''}</div><div class="meta"><b>${esc(p.name)}</b><button class="del" data-del="${p.id}" aria-label="Delete project">✕</button></div></div>`).join(''):'<div class="empty">No projects yet. Pick a size or template above to start cooking.</div>';
+ $('#recent').innerHTML=ps.length?ps.map(p=>`<div class="card" data-open="${p.id}" role="button" tabindex="0"><div class="th">${p.thumb?`<img src="${p.thumb}" alt="">`:''}</div><div class="meta"><b>${esc(p.name)}</b><em>${p.doc.kind==='video'?'Video':'Design'}</em></div><div class="pacts"><button data-dupp="${p.id}" title="Duplicate">⧉</button><button data-bak="${p.id}" title="Download backup">⇩</button><button class="del" data-del="${p.id}" title="Delete">✕</button></div></div>`).join(''):'<div class="empty">No projects yet. Pick a size or template above to start cooking.</div>';
 }
 
 /* ---------- editor state ---------- */
@@ -279,7 +279,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button,[da
  else if(d.tjump&&o){seekTo(d.tjump==='s'?o.start:o.start+o.dur-.05)}
  else if(d.tpl){const t=TEMPLATES.find(q=>q.id===d.tpl);newProject(t.make(),t.name)}
  else if(d.cat){cat=d.cat;renderHome()}
- else if(d.del){e.stopPropagation();await dbDel(d.del);renderHome()}
+ else if(d.del){e.stopPropagation();const p=(await dbAll()).find(q=>q.id===d.del);if(p&&!b.dataset.sure){b.dataset.sure=1;b.textContent='Delete?';b.classList.add('warn');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='✕';b.classList.remove('warn')}},2500);return}await dbDel(d.del);renderHome()}
+ else if(d.dupp){e.stopPropagation();const p=(await dbAll()).find(q=>q.id===d.dupp);if(p){await dbPut({...structuredClone(p),id:uid(),name:p.name+' copy',updated:Date.now()});renderHome();toast('Project duplicated')}}
+ else if(d.bak){e.stopPropagation();backup(d.bak)}
  else if(d.open)openSaved(d.open);
  else if(d.tab)tab(d.tab);
  else if(d.close)$('#'+d.close).classList.remove('open');
@@ -310,7 +312,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button,[da
   case'zIn':zoomAt(1.25);break;case'zOut':zoomAt(.8);break;case'zFit':fit();break;
   case'cmpBtn':cmp=!cmp;b.classList.toggle('on',cmp);$('#hint').textContent=cmp?'Drag on the canvas to move the before/after divider':'';draw();break;
   case'expBtn':if(VT.playing){stop(doc);tlPh()}$('#exp').classList.add('on');$('#exp').classList.toggle('vid',doc.kind==='video');$('#eImg').removeAttribute('src');$('#eDl').style.display='none';expInfo();break;
-  case'eGo':doExport();break;case'vGo':vExport();break;case'vStop':vAbort=true;break}});
+  case'eGo':doExport();break;case'vFrame':{const c=renderTo(doc,1,{t:VT.t}),u=c.toDataURL('image/png'),a=$('#vFrameDl');a.href=u;a.download=(($('#pname').value||'frame').replace(/[^\w\- ]/g,'').trim()||'frame')+'-frame.png';a.style.display='flex';toast('Frame ready');break}case'vGo':vExport();break;case'vStop':vAbort=true;break}});
 const isLight=c=>{if(!/^#/.test(c))return true;const[r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));return r*.3+g*.59+b*.11>150};
 function resizeDoc(w,h,scale){mark();if(scale){const k=Math.min(w/doc.w,h/doc.h),ox=(w-doc.w*k)/2,oy=(h-doc.h*k)/2;
  for(const o of doc.objects){o.x=o.x*k+ox;o.y=o.y*k+oy;o.w*=k;o.h*=k;if(o.size)o.size*=k;if(o.strokeW)o.strokeW*=k}}doc.w=w;doc.h=h;fit();leftHTML()}
@@ -355,3 +357,13 @@ async function vExport(){const res=+seg('vRes'),q=+seg('vQ'),long=Math.max(doc.w
 document.addEventListener('click',e=>{const b=e.target.closest('#vRes button,#vQ button');if(b){b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))}});
 initAI({doc:()=>doc,so,P:()=>P,mark,after,toast,addUpload:id=>{P.uploads=[...(P.uploads||[]),id]},select:id=>{sel=id;props();draw()},seek:t=>seekTo(t)});
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')&&!location.hostname.includes('claudeusercontent'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* ---------- backup & restore (.cook files) ---------- */
+const toData=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
+async function backup(id){const p=(await dbAll()).find(q=>q.id===id);if(!p)return;toast('Preparing backup…');const as={};
+ for(const[k,v]of Object.entries(p.assets||{}))as[k]=v instanceof Blob?{blob:await toData(v)}:v;
+ const file=new Blob([JSON.stringify({app:'THE COOK',v:1,project:{...p,assets:as}})],{type:'application/json'}),url=URL.createObjectURL(file),a=document.createElement('a');
+ a.href=url;a.download=(p.name.replace(/[^\w\- ]/g,'').trim()||'project')+'.cook';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);toast('Backup downloaded. Open it on any device with Restore.')}
+$('#restore').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(j.app!=='THE COOK')throw 0;const p=j.project,as={};
+ for(const[k,v]of Object.entries(p.assets||{}))as[k]=v&&v.blob?await (await fetch(v.blob)).blob():v;
+ if((await dbAll()).some(q=>q.id===p.id))p.id=uid();await dbPut({...p,assets:as,updated:Date.now()});renderHome();toast('Restored "'+p.name+'"')}catch(err){toast('That file is not a THE COOK backup')}e.target.value=''};

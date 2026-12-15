@@ -228,3 +228,8 @@ details[open] summary::after{content:'−'}
 .rail .aiTab i{color:var(--ac)}
 label.btn{color:var(--ink);margin:0;font-size:15px}
 .secB label.btn,.aiC label.btn{margin-top:10px}
+.card{position:relative}
+.pacts{display:flex;gap:6px;padding:0 12px 12px}
+.pacts button{min-height:34px;flex:1;padding:0;font-size:14px}
+.pacts .warn{background:#5a1a14;border-color:#e63946;color:#fff;font-size:12px}
+.card .meta em{white-space:nowrap}

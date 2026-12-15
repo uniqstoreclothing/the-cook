@@ -21,8 +21,8 @@
   </div>
   <div class="ticker"><div id="tick"></div></div>
   <div class="sec" id="tpl"><div class="secH"><h2>Templates</h2><div class="chips" id="cats"></div></div><div class="tgrid" id="tgrid"></div></div>
-  <div class="sec" id="projects"><div class="secH"><h2>Your projects</h2></div><div class="tgrid" id="recent"></div></div>
-  <footer class="foot">THE COOK · Preview 3 · saved locally in this browser</footer>
+  <div class="sec" id="projects"><div class="secH"><h2>Your projects</h2><label class="btn">Restore backup<input type="file" id="restore" accept=".cook,application/json" hidden></label></div><div class="tgrid" id="recent"></div></div>
+  <footer class="foot">THE COOK · Final · saved locally in this browser</footer>
 </section>
 
 <section id="editor" class="view">
@@ -60,7 +60,8 @@
   <label>Quality</label><div class="seg" id="vQ"><button data-v="5">Small</button><button data-v="10" class="on">High</button><button data-v="18">Max</button></div>
   <p class="small mute" style="margin-top:14px">The video plays through once while it records, with sound. Keep this tab open until it finishes.</p>
   <button class="pri big" id="vGo">Export video</button><button class="big" id="vStop" style="display:none;width:100%;margin-top:8px">Cancel</button>
-  <div class="bar"><i id="vBar"></i></div><p class="small" id="vPct"></p></div>
+  <div class="bar"><i id="vBar"></i></div><p class="small" id="vPct"></p>
+  <label>Still image</label><button id="vFrame" style="width:100%">Save current frame as PNG</button><a id="vFrameDl" class="btn" style="display:none;margin-top:8px">Download frame</a></div>
   <div class="ePrev"><div id="vOut" style="display:none;width:100%"><video id="vVid" controls playsinline></video><a id="vDl" class="btn big" style="margin-top:12px">Download</a></div><p class="mute small">Your exported video appears here.</p></div></div></div>
   <div class="expI"><div class="expGrid"><div><label>Format</label><div class="seg" id="eFmt"><button data-v="png" class="on">PNG</button><button data-v="jpeg">JPEG</button><button data-v="webp">WebP</button></div>
   <label>Quality <output id="eQo">92</output></label><input type="range" id="eQ" min="40" max="100" value="92">

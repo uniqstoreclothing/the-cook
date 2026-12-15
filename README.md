@@ -16,6 +16,10 @@ Your own creative studio for posters, posts, reels and videos. It runs entirely 
 - **Android (Chrome):** open the link, tap the ⋮ menu, then **Add to Home screen** / **Install app**.
 - **Windows (Chrome or Edge):** open the link and click the install icon at the right end of the address bar.
 
+## Moving projects between your phone and laptop
+
+On the dashboard, tap ⇩ on a project to download a `.cook` backup file. On the other device, use **Restore backup** to open it. Videos and photos are included.
+
 ## Notes
 
 - Projects are saved in the browser on each device. Clearing browser data deletes them.

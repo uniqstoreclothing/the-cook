@@ -2,7 +2,7 @@
 import {assets,uid,loadAsset} from './engine.js';
 import {stats,refInfo} from './fx.js';
 import {T,I} from './templates.js';
-const TF='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2';
+const TF='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.6.1';
 let A=null,busy=false;
 export function initAI(api){A=api}
 const $=s=>document.querySelector(s);
@@ -41,10 +41,14 @@ export function handle(id){const doc=A.doc();
  if(id==='auto')return run('Auto-editing…',autoEdit)}
 
 /* ---------- background removal (RMBG-1.4, on device) ---------- */
+let rmbg=null;
 async function removeBg(){const o=A.so();if(!o||o.type!=='image')throw new Error('Select a photo first');const a=assets.get(o.src);
  const {AutoModel,AutoProcessor,RawImage,env}=await lib();
- const model=await AutoModel.from_pretrained('briaai/RMBG-1.4',{config:{model_type:'custom'},progress_callback:prog('Remove background')});
- const proc=await AutoProcessor.from_pretrained('briaai/RMBG-1.4',{config:{do_normalize:true,do_pad:false,do_rescale:true,do_resize:true,image_mean:[.5,.5,.5],feature_extractor_type:'ImageFeatureExtractor',image_std:[1,1,1],resample:2,rescale_factor:1/255,size:{width:1024,height:1024}}});
+ if(!rmbg){const pc=prog('Remove background');let model,proc;
+  try{model=await AutoModel.from_pretrained('briaai/RMBG-1.4',{progress_callback:pc});proc=await AutoProcessor.from_pretrained('briaai/RMBG-1.4')}
+  catch(e){model=await AutoModel.from_pretrained('briaai/RMBG-1.4',{config:{model_type:'custom'},progress_callback:pc});
+   proc=await AutoProcessor.from_pretrained('briaai/RMBG-1.4',{config:{do_normalize:true,do_pad:false,do_rescale:true,do_resize:true,image_mean:[.5,.5,.5],feature_extractor_type:'ImageFeatureExtractor',image_std:[1,1,1],resample:2,rescale_factor:1/255,size:{width:1024,height:1024}}})}
+  rmbg={model,proc}}const{model,proc}=rmbg;
  status('Cutting out…',null);const img=await RawImage.fromURL(a.src);const {pixel_values}=await proc(img);const {output}=await model({input:pixel_values});
  const mask=await RawImage.fromTensor(output[0].mul(255).to('uint8')).resize(img.width,img.height);
  const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const x=c.getContext('2d');x.drawImage(a.img,0,0,c.width,c.height);
@@ -66,9 +70,11 @@ async function decode(blob,rate){const buf=await blob.arrayBuffer(),tmp=await ne
  const off=new OfflineAudioContext(1,Math.ceil(tmp.duration*rate),rate),s=off.createBufferSource();s.buffer=tmp;s.connect(off.destination);s.start();return(await off.startRendering()).getChannelData(0)}
 export async function beats(blob){const sr=22050,d=await decode(blob,sr),hop=512,n=Math.floor(d.length/hop),env=new Float32Array(n);let prev=0;
  for(let i=0;i<n;i++){let e=0;for(let j=i*hop;j<i*hop+1024&&j<d.length;j++)e+=d[j]*d[j];e=Math.sqrt(e/1024);env[i]=Math.max(0,e-prev);prev=e}
- const fps=sr/hop;let best=0,bl=0;for(let bpm=70;bpm<=180;bpm++){const lag=Math.round(fps*60/bpm);let s=0;for(let i=lag;i<n;i++)s+=env[i]*env[i-lag];s/=Math.sqrt(n-lag);if(s>best){best=s;bl=lag}}
- const period=bl;let ph=0,bs=-1;for(let p=0;p<period;p++){let s=0;for(let i=p;i<n;i+=period)s+=env[i];if(s>bs){bs=s;ph=p}}
- const out=[];for(let i=ph;i<n;i+=period)out.push(i/fps);return{bpm:Math.round(60*fps/period),beats:out,dur:d.length/sr}}
+ const fps=sr/hop,at=f=>{const i=Math.floor(f),r=f-i;return i+1<n?env[i]*(1-r)+env[i+1]*r:0};
+ const score=bpm=>{const lag=fps*60/bpm;let s=0;for(const m of[1,2]){const L=lag*m;for(let i=Math.ceil(L);i<n;i++)s+=env[i]*at(i-L)/m}return s};
+ let best=-1,bb=120;for(let b=70;b<=180;b+=.5){const s=score(b);if(s>best){best=s;bb=b}}for(let b=bb-.5;b<=bb+.5;b+=.05){const s=score(b);if(s>best){best=s;bb=b}}
+ const period=fps*60/bb;let ph=0,bs=-1;for(let p=0;p<period;p+=.25){let s=0;for(let f=p;f<n;f+=period)s+=at(f);if(s>bs){bs=s;ph=p}}
+ const out=[];for(let f=ph;f<n;f+=period)out.push(f/fps);return{bpm:Math.round(bb),beats:out,dur:d.length/sr}}
 
 /* ---------- beat sync ---------- */
 async function beatSync(){const doc=A.doc(),mus=doc.objects.find(o=>o.type==='audio');if(!mus)throw new Error('Add a music track first');
